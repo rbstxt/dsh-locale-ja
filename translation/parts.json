@@ -1,0 +1,104 @@
+[
+ {
+  "id": "part-01",
+  "namespaces": [
+   "common",
+   "settings.locale",
+   "settings",
+   "approval"
+  ],
+  "keys": 57
+ },
+ {
+  "id": "part-02",
+  "namespaces": [
+   "chat",
+   "plan",
+   "goal",
+   "skill"
+  ],
+  "keys": 128
+ },
+ {
+  "id": "part-03",
+  "namespaces": [
+   "conversation"
+  ],
+  "keys": 159
+ },
+ {
+  "id": "part-04",
+  "namespaces": [
+   "trajectory"
+  ],
+  "keys": 175
+ },
+ {
+  "id": "part-05",
+  "namespaces": [
+   "settings.models",
+   "settings.theme",
+   "model"
+  ],
+  "keys": 129
+ },
+ {
+  "id": "part-06",
+  "namespaces": [
+   "workspace",
+   "settings.plugins"
+  ],
+  "keys": 115
+ },
+ {
+  "id": "part-07",
+  "namespaces": [
+   "settings.agentPreset",
+   "settings.pluginInventory",
+   "settings.permission",
+   "permission.access"
+  ],
+  "keys": 107
+ },
+ {
+  "id": "part-08",
+  "namespaces": [
+   "subagent",
+   "cordis",
+   "deliverables"
+  ],
+  "keys": 125
+ },
+ {
+  "id": "part-09",
+  "namespaces": [
+   "open-in-app",
+   "schedule.catalog",
+   "job",
+   "feedback",
+   "question",
+   "workflowRun"
+  ],
+  "keys": 125
+ },
+ {
+  "id": "part-10",
+  "namespaces": [
+   "sidebar",
+   "sidebarDocumentPreview",
+   "sidebarFiles",
+   "sidebarRight",
+   "sidebarCodePreview",
+   "sidebarImage",
+   "sidebarPdf",
+   "slash.menu",
+   "command",
+   "reference",
+   "session-log-download",
+   "directory-browser",
+   "documentMarkdown",
+   "documentHtml"
+  ],
+  "keys": 137
+ }
+]

@@ -1,0 +1,36 @@
+{
+  "name": "dsh-locale-ja",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Japanese (ja) language pack for the DeepSeek Harness Web GUI. Registers a full ja locale covering every in-box client UI namespace.",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "locales/ja.json",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node tools/build-plugin.mjs",
+    "verify": "node tools/build-plugin.mjs --check"
+  }
+}

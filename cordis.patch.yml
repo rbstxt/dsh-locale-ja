@@ -1,0 +1,13 @@
+# dsh-locale-ja bundle patch.
+#
+# Applied after the dsh-web-app layer, so the `locale` service row this pack
+# depends on is already part of the tree. The single inserted row is a normal
+# Loader entry whose package declares `dsh.client`, which is what puts the
+# browser half into the client-modules roster and serves it from
+# /plugins/dsh-locale-ja/client.js.
+#
+# `inject` here would order the *host* row; the pack's host half has no
+# services to wait for (all of its work is in the browser half).
+- insert:
+    - id: locale-ja
+      name: dsh-locale-ja
