@@ -76,6 +76,19 @@ for (const [ns, dict] of Object.entries(DICTIONARIES)) {
 | `translation/` | 原文の抽出結果、翻訳の入出力、訳語集 |
 | `tools/` | 抽出、分割、整合、ビルド、検証のスクリプト |
 
+## 同梱パッケージ
+
+`better-sidebar-ja/` は独立した2つ目のパッケージ `dsh-better-sidebar-ja` です。DSH 本体ではなく
+`dsh-better-sidebar` のUIを日本語にするブリッジで、サイドバーが同梱している `ja` 辞書を
+`ctx.betterLocale` ストア経由で有効にします。`dsh-better-sidebar` 自身は `zh` / `en` しか
+ネイティブ登録せず、日本語はこのストア経由でしか解決しないため、これが無いとサイドバーは
+英語で描画されます。詳細は [`better-sidebar-ja/README.md`](./better-sidebar-ja/README.md) を参照してください。
+
+```sh
+dsh plugin --profile web add file:/path/to/jpdsh/better-sidebar-ja
+node better-sidebar-ja/tools/verify.mjs
+```
+
 ## メンテナンス
 
 DSH 本体を更新して UI 文字列が増えたら、同じ手順を回します。
@@ -103,7 +116,7 @@ node tools/verify-client.mjs
 
 ```sh
 node tools/verify-client.mjs
-# ok: 日本語 (ja), 42 namespaces, 1257 keys, 43 owned effects
+# ok: 日本語 (ja), 42 namespaces, 1257 keys, 44 owned effects
 ```
 
 生成したバンドルを本番と同じ契約、つまり `__ModuleLoader__.load` → `factory(require)` →
@@ -124,6 +137,24 @@ DSH_HOME=/tmp/dsh-ja-test dsh web --port 3081 --no-open
 - 日本語を含まない行に未訳の英字は残らない。プラグイン ID やモデル名などの識別子は除く
 
 ![検証時のスクリーンショット](docs/verified-japanese-ui.png)
+
+## フォント
+
+プラグインは日本語向けのフォントも設定します。DSH のタイポグラフィはすべて
+`--dsw-font-family` と `--ds-font-family-code` の2つに集約されているので、この2つを
+上書きするだけで GUI 全体が切り替わります。実際に読み込ませるスタックは次のとおりです。
+
+| 用途 | 先頭 | 以降のフォールバック |
+|---|---|---|
+| サンズ | `Noto Sans JP` | `Noto Sans CJK JP`、Hiragino Sans、Yu Gothic、Meiryo、DSH 既定の順 |
+| 等幅 | `Geist Mono` | SF Mono、JetBrains Mono、Fira Code、Consolas、Menlo、DSH 既定の順 |
+
+フォントはローカルに入っているものを名前で指定するだけで、Web フォントの取得は行いません。
+`Noto Sans JP` が無い環境でも、日本語が中華フォントで表示されないよう日本語ファミリーを
+先に並べてあります。
+
+`--dsw-font-family` はテーマが `:root` で定義しているため、上書きは `html:root`
+（詳細度が1つ高い）で当てています。スタイルタグの挿入順に依存しません。
 
 ## 翻訳の方針
 

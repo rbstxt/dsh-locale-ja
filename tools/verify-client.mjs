@@ -22,8 +22,32 @@ const root = join(here, '..');
 
 const pack = JSON.parse(readFileSync(join(root, 'locales', 'ja.json'), 'utf8'));
 
+/**
+ * Minimal `document` stub. The bundle appends a `<style>` tag for the typography
+ * override, so the self-test needs enough DOM to record that tag and prove the
+ * disposer removes it again.
+ */
+const styleTags = [];
+const documentStub = {
+	head: {
+		appendChild(node) {
+			styleTags.push(node);
+		},
+	},
+	createElement() {
+		return {
+			dataset: {},
+			textContent: '',
+			remove() {
+				const index = styleTags.indexOf(this);
+				if (index !== -1) styleTags.splice(index, 1);
+			},
+		};
+	},
+};
+
 let registration;
-const sandbox = { console };
+const sandbox = { console, document: documentStub };
 sandbox.window = sandbox;
 sandbox.self = sandbox;
 sandbox.globalThis = sandbox;
@@ -109,6 +133,32 @@ for (const ns of expectedNs) {
 }
 
 const total = expectedNs.reduce((a, ns) => a + Object.keys(pack.namespaces[ns]).length, 0);
+
+/* ── typography override ─────────────────────────────────────────────────── */
+check(styleTags.length === 1, `expected one injected <style> tag, saw ${styleTags.length}`);
+const typography = styleTags[0];
+if (typography !== undefined) {
+	check(typography.dataset.plugin === 'dsh-locale-ja', `style tag carries plugin ${JSON.stringify(typography.dataset.plugin)}`);
+	check(typography.textContent.startsWith('html:root{'), 'the font rule must target `html:root` so it outranks the theme `:root` block');
+	for (const [variable, family] of [
+		['--dsw-font-family', 'Noto Sans JP'],
+		['--dsw-font', 'Noto Sans JP'],
+		['--ds-font-family-code', 'Geist Mono'],
+		['--dsw-font-mono', 'Geist Mono'],
+	]) {
+		const match = new RegExp(`${variable}:([^;}]*)`).exec(typography.textContent);
+		check(match !== null, `style tag does not set ${variable}`);
+		if (match !== null) check(match[1].includes(`"${family}"`), `${variable} does not lead with "${family}": ${match[1]}`);
+	}
+}
+
+const typographyEffect = disposed.find((entry) => entry.label === 'dsh-locale-ja: Japanese typography');
+check(typographyEffect !== undefined, 'the typography rule is not an owned effect');
+if (typeof typographyEffect?.dispose === 'function') {
+	typographyEffect.dispose();
+	check(styleTags.length === 0, 'disposing the plugin left the <style> tag in the document');
+}
+
 if (failures.length > 0) {
 	for (const failure of failures) process.stdout.write(`  ! ${failure}\n`);
 	process.stdout.write(`FAILED: ${failures.length} problem(s)\n`);

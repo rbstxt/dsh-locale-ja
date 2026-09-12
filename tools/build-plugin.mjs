@@ -84,6 +84,60 @@ writeFileSync(join(root, 'locales', 'ja.json'), `${JSON.stringify({ language: { 
 
 /* ── generate the browser half ───────────────────────────────────────────── */
 const dictionaryLiteral = JSON.stringify(ja);
+
+/**
+ * The sans stack. Noto Sans JP leads, then the Japanese and Chinese families
+ * macOS and Windows ship, then the tail DSH already uses. A machine without
+ * Noto Sans JP installed still gets a real Japanese face instead of a
+ * fallback that renders kanji through a Chinese font.
+ */
+const FONT_SANS = [
+	'"Noto Sans JP"',
+	'"Noto Sans CJK JP"',
+	'-apple-system',
+	'BlinkMacSystemFont',
+	'"Segoe UI"',
+	'"Hiragino Sans"',
+	'"Hiragino Kaku Gothic ProN"',
+	'"Yu Gothic UI"',
+	'"Yu Gothic"',
+	'Meiryo',
+	'"PingFang SC"',
+	'"Microsoft YaHei"',
+	'"Helvetica Neue"',
+	'Helvetica',
+	'Arial',
+	'sans-serif',
+].join(', ');
+
+/** The mono stack: Geist Mono leads, then DSH's code stack unchanged. */
+const FONT_MONO = [
+	'"Geist Mono"',
+	'"SF Mono"',
+	'"JetBrains Mono"',
+	'"Fira Code"',
+	'Consolas',
+	'"Liberation Mono"',
+	'Menlo',
+	'Courier',
+	'"PingFang SC"',
+	'"Microsoft YaHei"',
+	'monospace',
+].join(', ');
+
+/**
+ * Every typography token in the client tree resolves its family through one of
+ * these four variables, so one rule restyles the whole GUI. `--dsw-font-family`
+ * and `--dsw-font` carry sans text; `--ds-font-family-code` and `--dsw-font-mono`
+ * carry code, terminals and other monospace surfaces. The first two are defined
+ * by `@deepseek-ai/dsh-client-ui-theme` on `:root`; the last two the client tree
+ * only ever reads, so they currently fall through to their inline fallbacks.
+ *
+ * `html:root` outranks that `:root` block on specificity, so the override wins
+ * no matter which stylesheet the shell appends first.
+ */
+const FONT_CSS = `html:root{--dsw-font-family:${FONT_SANS};--dsw-font:${FONT_SANS};--ds-font-family-code:${FONT_MONO};--dsw-font-mono:${FONT_MONO}}`;
+
 const client = `/**
  * Browser half of the DSH Japanese language pack (generated file).
  *
@@ -112,13 +166,19 @@ window.__ModuleLoader__.load({
 		const LANGUAGE = ${JSON.stringify({ id: 'ja', label: '日本語', fallback: 'en' })};
 		/** namespace -> { key: Japanese copy }, one entry per in-box UI namespace. */
 		const DICTIONARIES = ${dictionaryLiteral};
+		/** The Japanese typography override described in tools/build-plugin.mjs. */
+		const FONT_CSS = ${JSON.stringify(FONT_CSS)};
 
 		/** Required service: the locale registry that owns the catalog. */
 		const inject = ["locale"];
 
 		/**
-		 * Register the language definition and every namespace dictionary as owned
-		 * effects, so unloading the plugin removes the locale cleanly.
+		 * Register the language definition, every namespace dictionary, and the
+		 * typography override as owned effects, so unloading the plugin leaves no
+		 * locale and no stylesheet behind.
+		 *
+		 * The font rule is unconditional: a machine loading this pack wants Japanese
+		 * UI typography whether or not the active locale has resolved to \`ja\` yet.
 		 * @param ctx - client cordis context.
 		 */
 		function apply(ctx) {
@@ -126,6 +186,17 @@ window.__ModuleLoader__.load({
 			for (const [ns, dict] of Object.entries(DICTIONARIES)) {
 				ctx.effect(() => ctx.locale.register(ns, LANGUAGE.id, dict), \`dsh-locale-ja: \${ns} dictionary\`);
 			}
+			ctx.effect(() => {
+				if (typeof document === "undefined") return;
+				const tag = document.createElement("style");
+				tag.dataset.plugin = "dsh-locale-ja";
+				tag.dataset.pluginCss = "dsh-locale-ja/typography";
+				tag.textContent = FONT_CSS;
+				document.head.appendChild(tag);
+				return () => {
+					tag.remove();
+				};
+			}, "dsh-locale-ja: Japanese typography");
 		}
 
 		exports.apply = apply;
